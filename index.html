@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUTO Lưu Chương</title>
+
+<style>
+body{
+  margin:0;
+  font-family:Arial;
+  background:#0f172a;
+  color:#fff;
+}
+
+.header{
+  padding:15px;
+  text-align:center;
+  font-size:18px;
+  font-weight:bold;
+  background:#111827;
+}
+
+.container{
+  padding:12px;
+}
+
+.status{
+  text-align:center;
+  font-size:13px;
+  color:#9ca3af;
+  margin-bottom:10px;
+}
+
+textarea{
+  width:100%;
+  height:140px;
+  border-radius:10px;
+  border:none;
+  padding:10px;
+  background:#020617;
+  color:#0f0;
+}
+
+.log{
+  margin-top:10px;
+  height:150px;
+  overflow:auto;
+  background:#020617;
+  border-radius:10px;
+  padding:10px;
+  font-size:13px;
+  color:#22c55e;
+}
+</style>
+
+</head>
+<body>
+
+<div class="header">⚡ AUTO LƯU CHƯƠNG</div>
+
+<div class="container">
+
+<div id="status" class="status">👉 Chạm 1 lần để bật auto</div>
+
+<textarea id="inputText" placeholder="Nội dung sẽ tự xuất hiện..."></textarea>
+
+<div id="log" class="log"></div>
+
+</div>
+
+<script>
+let autoEnabled = false;
+let lastText = "";
+
+function log(msg){
+  let box = document.getElementById("log");
+  box.innerHTML += msg + "<br>";
+  box.scrollTop = box.scrollHeight;
+}
+
+// 👉 bật auto sau 1 lần chạm
+document.body.addEventListener("click", async () => {
+  if(autoEnabled) return;
+
+  try{
+    await navigator.clipboard.readText();
+    autoEnabled = true;
+    document.getElementById("status").innerText = "🟢 Auto đang chạy (copy là lưu)";
+    log("✅ Đã bật auto clipboard");
+  }catch{
+    document.getElementById("status").innerText = "❌ Trình duyệt chặn clipboard";
+    log("❌ Không bật được auto");
+  }
+});
+
+// 👉 xử lý lưu
+function saveChapter(text){
+
+  let chuong = text.match(/Chương\s*(\d+)/i) || text.match(/Chuong\s*(\d+)/i);
+  if(!chuong){
+    log("❌ Không nhận chương");
+    return;
+  }
+
+  let c = chuong[1];
+
+  let q = text.match(/Quyển\s*(\d+)/i);
+  let p = text.match(/Phần\s*(\d+)/i);
+
+  let fileName = "";
+
+  if(q){
+    fileName = `Q${q[1]} Chuong ${c}.txt`;
+  }else if(p){
+    fileName = `P${p[1]} Chuong ${c}.txt`;
+  }else{
+    fileName = `Chuong ${c}.txt`;
+  }
+
+  let blob = new Blob([text], {type:"text/plain"});
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = fileName;
+  a.click();
+
+  log("✅ " + fileName);
+
+  document.getElementById("inputText").value = "";
+}
+
+// 👉 auto đọc clipboard
+setInterval(async ()=>{
+  if(!autoEnabled) return;
+
+  try{
+    let text = await navigator.clipboard.readText();
+
+    if(text && text !== lastText && text.length > 50){
+      lastText = text;
+
+      document.getElementById("inputText").value = text;
+
+      saveChapter(text);
+    }
+  }catch{}
+}, 1200);
+
+</script>
+
+</body>
+</html>
